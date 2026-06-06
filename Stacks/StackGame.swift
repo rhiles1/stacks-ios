@@ -76,7 +76,7 @@ final class StackGame: NSObject, ObservableObject {
 
     // Movement speed (units/sec): snappy from the start, ramps up, then caps.
     private let baseBlockSpeed: Float = 13.0
-    private let speedRamp: Float = 0.4
+    private let speedRamp: Float = 0.5
     private let maxBlockSpeed: Float = 36.0
 
     // Perfect-combo growth (Ketchapp-style): after a short streak, the block
