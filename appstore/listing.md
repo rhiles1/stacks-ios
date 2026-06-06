@@ -22,26 +22,29 @@ Stack blocks, build it high
 One tap. Perfect timing. How high can you stack? Nail clean drops to grow your blocks and chase a new high score.
 ```
 
-## Keywords  (max 100 chars, comma-separated, no spaces)
+## Keywords  (max 100 chars, comma-separated, single words best)
 ```
-stack,blocks,tower,stacking,build,tap,arcade,casual,balance,height,reflex,one tap,3d,minimal,combo
+stack,blocks,tower,stacking,build,builder,tap,arcade,casual,relax,reflex,timing,3d,combo,zen,height
 ```
 
 ## Description
 ```
-staxxx is a beautifully simple stacking game. A block slides back and forth — tap to drop it onto the tower. Line it up and it stays whole; miss, and the overhang gets sliced off, making the next one trickier.
+staxxx is a beautifully simple stacking game. A block slides across the top of the tower — tap to drop it. Line it up and it stays whole; mistime it and the overhang is sliced clean off, leaving you less room for the next one.
 
-How high can you go?
+Land a block dead-center for a Perfect. Chain Perfects together and your blocks start growing back, opening up the tower again. The higher you climb, the faster they come.
 
-• One-tap controls — easy to learn, hard to master
-• Clean 3D isometric visuals with a soft pastel palette
-• Nail consecutive perfect drops to build a combo — and watch your blocks grow back
-• Speeds up the higher you climb
-• Satisfying sounds and haptics
-• Tracks your best score
-• No accounts, no ads interrupting your run, no nonsense
+How high can you stack?
 
-Just you, the tower, and one perfectly-timed tap at a time.
+FEATURES
+• One-tap controls — easy to pick up, tough to put down
+• Clean 3D isometric visuals and a soft pastel palette
+• Perfect-drop combos that grow your tower back
+• Speeds up the higher you go
+• Satisfying sound and haptics
+• Local high-score tracking
+• No ads, no accounts, no tracking — just stacking
+
+Tap. Stack. Repeat.
 ```
 
 ## Category
