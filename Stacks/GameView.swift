@@ -88,7 +88,7 @@ struct GameView: View {
         case .ready:
             VStack(spacing: 16) {
                 Spacer()
-                Text("stacks")
+                Text("staxxx")
                     .font(.system(size: 64, weight: .black, design: .rounded))
                     .foregroundStyle(ink)
                 Text("Tap to drop a block.\nLine it up to keep it whole.")
