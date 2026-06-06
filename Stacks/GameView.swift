@@ -3,14 +3,22 @@ import SceneKit
 
 struct GameView: View {
     @StateObject private var game = StackGame()
+    @ObservedObject private var audio = AudioManager.shared
+    @State private var flashOpacity: Double = 0
 
     var body: some View {
         ZStack {
             SceneContainer(scene: game.scene, pov: game.cameraNode)
                 .ignoresSafeArea()
 
+            Color.white
+                .opacity(flashOpacity)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+
             scoreHeader
             overlay
+            muteButton
         }
         .background(Color(red: 0.816, green: 0.796, blue: 0.780))
         .ignoresSafeArea()
@@ -22,6 +30,32 @@ struct GameView: View {
         .accessibilityLabel(accessibilityLabel)
         .accessibilityValue("Score \(game.score)")
         .accessibilityAction { game.primaryAction() }
+        .onChange(of: game.perfectFlash) { _, _ in
+            flashOpacity = min(0.32, 0.06 + Double(game.perfectStreak) * 0.025)
+            withAnimation(.easeOut(duration: 0.4)) { flashOpacity = 0 }
+        }
+    }
+
+    private var muteButton: some View {
+        VStack {
+            HStack {
+                Spacer()
+                Button {
+                    audio.toggleMute()
+                } label: {
+                    Image(systemName: audio.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(ink.opacity(0.65))
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(.white.opacity(0.35)))
+                }
+                .accessibilityIdentifier("muteToggle")
+                .accessibilityLabel(audio.isMuted ? "Unmute" : "Mute")
+            }
+            Spacer()
+        }
+        .padding(.top, 56)
+        .padding(.trailing, 20)
     }
 
     private var accessibilityLabel: String {

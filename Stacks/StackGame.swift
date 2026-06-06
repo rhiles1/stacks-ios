@@ -61,6 +61,7 @@ final class StackGame: NSObject, ObservableObject {
     @Published private(set) var score: Int = 0
     @Published private(set) var best: Int = UserDefaults.standard.integer(forKey: "best")
     @Published private(set) var perfectFlash: Int = 0
+    @Published private(set) var perfectStreak: Int = 0
 
     // MARK: Scene
     let scene = SCNScene()
@@ -72,6 +73,16 @@ final class StackGame: NSObject, ObservableObject {
     private let baseSize: Float = 10.0
     private let moveAmount: Float = 12.0
     private let cameraOffset = SCNVector3(45, 38, 45)
+
+    // Movement speed (units/sec): snappy from the start, ramps up, then caps.
+    private let baseBlockSpeed: Float = 13.0
+    private let speedRamp: Float = 0.4
+    private let maxBlockSpeed: Float = 36.0
+
+    // Perfect-combo growth (Ketchapp-style): after a short streak, the block
+    // starts widening again, giving more room.
+    private let perfectGrowthStartStreak = 3
+    private let perfectGrowthStep: Float = 0.8
 
     // MARK: Game state
     private var blocks: [TowerBlock] = []
@@ -141,6 +152,7 @@ final class StackGame: NSObject, ObservableObject {
         clearTower()
         colorOffset = Double.random(in: 0...100)
         score = 0
+        perfectStreak = 0
         addBlock(target: nil)            // base block (index 1, stopped)
         setCamera(toY: blockHeight, animated: false)
         phase = .ready
@@ -169,8 +181,7 @@ final class StackGame: NSObject, ObservableObject {
         let width = target?.width ?? baseSize
         let depth = target?.depth ?? baseSize
         let isActive = index > 1
-        var speed = 0.1 + Float(index) * 0.005
-        speed = min(speed, 4) * 60     // units per second
+        let speed = min(maxBlockSpeed, baseBlockSpeed + Float(index) * speedRamp)
 
         let y = blockHeight * Float(index)
         var center = SCNVector3(target?.center.x ?? 0, y, target?.center.z ?? 0)
@@ -246,12 +257,26 @@ final class StackGame: NSObject, ObservableObject {
         if abs(dx) <= perfectThreshold {
             // Perfect placement: snap fully onto the block below.
             snap(block, to: target)
+            perfectStreak += 1
+
+            // After a short streak, the block grows back (more room to play).
+            if perfectStreak >= perfectGrowthStartStreak {
+                block.workingDimension = min(baseSize, block.workingDimension + perfectGrowthStep)
+                updateGeometry(of: block)
+                block.node.position = block.center
+            }
+
             score += 1
             perfectFlash &+= 1
             impactRigid.impactOccurred()
+            AudioManager.shared.playPerfect(streak: perfectStreak)
+            playPerfectEffect(on: block, streak: perfectStreak)
             addBlock(target: block)
             return
         }
+
+        // A normal placement breaks the perfect streak.
+        perfectStreak = 0
 
         // Partial overlap: keep the overlap, slice off the overhang.
         let newCenterOnPlane = (newMin + newMax) / 2
@@ -273,7 +298,57 @@ final class StackGame: NSObject, ObservableObject {
 
         score += 1
         impactLight.impactOccurred()
+        AudioManager.shared.playPlace()
         addBlock(target: block)
+    }
+
+    // MARK: - Perfect-placement effect
+
+    /// A white outline that ripples outward from the block's top edge, plus a
+    /// brief emissive flash on the block. Both scale up with the streak.
+    private func playPerfectEffect(on block: TowerBlock, streak: Int) {
+        let ring = makeRing(width: block.width, depth: block.depth)
+        block.node.addChildNode(ring)
+        let scaleEnd = 1.35 + Float(min(streak, 12)) * 0.07
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 0.45
+        SCNTransaction.completionBlock = { ring.removeFromParentNode() }
+        ring.scale = SCNVector3(scaleEnd, 1, scaleEnd)
+        ring.opacity = 0
+        SCNTransaction.commit()
+
+        guard let material = block.node.geometry?.firstMaterial else { return }
+        material.emission.contents = UIColor.white
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 0.4
+        material.emission.contents = UIColor.black
+        SCNTransaction.commit()
+    }
+
+    private func makeRing(width: Float, depth: Float) -> SCNNode {
+        let group = SCNNode()
+        let thickness: Float = 0.28
+        let yTop = blockHeight / 2 + 0.03
+
+        func bar(_ w: Float, _ d: Float, x: Float, z: Float) -> SCNNode {
+            let box = SCNBox(width: CGFloat(w), height: CGFloat(thickness),
+                             length: CGFloat(d), chamferRadius: 0)
+            let mat = SCNMaterial()
+            mat.diffuse.contents = UIColor.white
+            mat.emission.contents = UIColor.white
+            mat.lightingModel = .constant
+            box.firstMaterial = mat
+            let node = SCNNode(geometry: box)
+            node.position = SCNVector3(x, yTop, z)
+            return node
+        }
+
+        group.addChildNode(bar(width, thickness, x: 0, z: depth / 2))
+        group.addChildNode(bar(width, thickness, x: 0, z: -depth / 2))
+        group.addChildNode(bar(thickness, depth, x: width / 2, z: 0))
+        group.addChildNode(bar(thickness, depth, x: -width / 2, z: 0))
+        group.opacity = 0.95
+        return group
     }
 
     private func snap(_ block: TowerBlock, to target: TowerBlock) {
@@ -335,7 +410,9 @@ final class StackGame: NSObject, ObservableObject {
 
     private func endGame() {
         phase = .ended
+        perfectStreak = 0
         notify.notificationOccurred(.error)
+        AudioManager.shared.playGameOver()
         if score > best {
             best = score
             UserDefaults.standard.set(best, forKey: "best")
